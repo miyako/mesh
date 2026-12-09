@@ -23,6 +23,7 @@ from build_cli import smoke_test
 from doctor import doctor
 import accept_local
 import ci_config
+import generate_icons
 
 
 class AdoptionTests(unittest.TestCase):
@@ -224,10 +225,11 @@ class AdoptionTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("TOOL4D_INTEGRATION"), "set TOOL4D_INTEGRATION to run real macOS ARM64 acceptance")
     def test_real_initialized_renamed_source_and_compiled_host(self):
         tool = Path(os.environ["TOOL4D_INTEGRATION"]).resolve()
-        for name in ("scripts", "tooling", "assets", "tests", ".github"):
+        for name in ("scripts", "tooling", "tests", ".github"):
             shutil.copytree(ROOT / name, self.root / name, dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("__pycache__", ".cli-test*",
                                                           *(("host",) if name == "tests" else ())))
+        shutil.copytree(generate_icons.assets_dir(ROOT), self.root / "assets")
         rename_feature(self.root, "Identifier")
         destination = ROOT / "build/adoption-evidence"
         if any(path.is_symlink() for path in [destination, *destination.parents]):

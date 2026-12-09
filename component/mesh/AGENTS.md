@@ -222,7 +222,7 @@ Update these surfaces together, preserving reusable infrastructure:
    actual compiler and verify the new class appears; never retain stale Greeting
    completion metadata.
 8. Redistribution notices under `component/<name>/Resources/licenses/`, and the
-   `assets/` logo pair with its Resources copies only if the feature requires
+   `assets/` logo and its Resources copies only if the feature requires
    artwork changes.
 
 Keep `_CLI`, `_Process` and `_CaptureError` generic. Feature validators and
@@ -846,9 +846,9 @@ cross-build or optional skipped workflow as passed.
 
 ## 8. Icons, licensing and optional signing
 
-Replace `assets/logo.png` with the new artwork and run
+The icon artwork is the repository-root `assets/logo.png`. Run
 `scripts/generate_icons.py`; it validates the PNG, regenerates
-`assets/logo.svg` embedding the PNG's byte-identical base64 data URI
+`assets/logo.svg` there embedding the PNG's byte-identical base64 data URI
 (**PNG-in-SVG**, not the reverse) and copies **both** images into the
 component's `Resources/`. `--check` fails when any copy is stale. Never rename
 SVG to PNG.

@@ -165,11 +165,12 @@ class InitializerTests(unittest.TestCase):
 class IconTests(unittest.TestCase):
     def test_png_is_real_rgba_and_exact_svg_payload(self):
         import base64
+        import generate_icons
         import struct
         import zlib
         name = json.loads((ROOT / "template.json").read_text())["repository"]
         resources = ROOT / "component" / name / "Resources"
-        for base in (ROOT / "assets", resources):
+        for base in (generate_icons.assets_dir(ROOT), resources):
             self.assertEqual((base / "logo.png").read_bytes(), (resources / "logo.png").read_bytes())
             self.assertEqual((base / "logo.svg").read_bytes(), (resources / "logo.svg").read_bytes())
         png = (resources / "logo.png").read_bytes()

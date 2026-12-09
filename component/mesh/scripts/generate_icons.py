@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Embed assets/logo.png as base64 into assets/logo.svg and copy both images
-into the component's Resources."""
+into the component's Resources. In this monorepo the icon lives at the
+repository-root assets/; a local assets/ is used when no root logo.png exists."""
 import argparse
 import base64
 import json
@@ -41,16 +42,23 @@ def validate_png(png):
         raise ValueError("logo.png must start with IHDR, contain IDAT and end with IEND")
 
 
+def assets_dir(root):
+    root = Path(root).resolve()
+    shared = root.parent.parent / "assets"
+    return shared if (shared / "logo.png").is_file() else root / "assets"
+
+
 def generate(root, check=False):
     root = Path(root)
     config = json.loads((root / "template.json").read_text())
     directory = root / "component" / config["repository"] / "Resources"
-    png = (root / "assets" / "logo.png").read_bytes()
+    assets = assets_dir(root)
+    png = (assets / "logo.png").read_bytes()
     validate_png(png)
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewport-fill-opacity="0">\n'
            '  <image x="0" y="0" width="64" height="64" xlink:href="data:image/png;base64,'
            + base64.b64encode(png).decode("ascii") + '"/>\n</svg>\n').encode("ascii")
-    outputs = ((root / "assets" / "logo.svg", svg),
+    outputs = ((assets / "logo.svg", svg),
                (directory / "logo.png", png),
                (directory / "logo.svg", svg))
     for path, content in outputs:

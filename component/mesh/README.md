@@ -647,20 +647,20 @@ then publishes only the literal validated asset list.
 
 ## Icons
 
-The artwork is `assets/logo.png`, a **real 1024×1024 RGBA PNG**, and
-`assets/logo.svg`, a reference-style **64×64 SVG embedding a PNG data URI**
-whose decoded bytes equal `logo.png`. The convention is **PNG-in-SVG**, not the
-reverse (verified across all three inspirations). The build copies both into
-the component's `Resources/`.
+The artwork is the repository-root `assets/logo.png`; the build generates
+`assets/logo.svg`, a 64×64 SVG embedding the PNG's byte-identical base64 data
+URI (**PNG-in-SVG**, not the reverse), and copies **both** into the component's
+`Resources/`.
 
 ```sh
 python3 scripts/generate_icons.py
 python3 scripts/generate_icons.py --check
 ```
 
-Replace both files in `assets/` together, then run the first command (or any
-build) to refresh the Resources copies; the second fails when they are stale.
-The script validates the pair and rejects anything else. Never rename SVG to PNG.
+Replace `assets/logo.png` at the repository root for a new icon, then run the
+first command (or any build) to refresh `logo.svg` and the Resources copies;
+the second fails when they are stale. The script validates the PNG and rejects
+anything else. Never rename SVG to PNG.
 
 ## Remarks and validation limitations
 

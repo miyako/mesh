@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_cli
 import ci_config
+import generate_icons
 import package_component
 from compile_component import input_digest, output_digest
 from build_provenance import record
@@ -158,8 +159,9 @@ class DeliveryTests(unittest.TestCase):
             record(self.root, target, path, True, "synthetic test")
             inputs.append(path)
         (self.root / "assets").mkdir()
+        assets = generate_icons.assets_dir(ROOT)
         for name in ("logo.png", "logo.svg"):
-            shutil.copyfile(ROOT / "assets" / name, self.root / "assets" / name)
+            shutil.copyfile(assets / name, self.root / "assets" / name)
         with patch.dict(os.environ, {}, clear=True), patch("build_provenance.commit", return_value=None), patch.object(ci_config.subprocess, "run") as run:
             destination = ci_config.assemble(self.root)
         self.assertEqual(run.call_args_list, [
@@ -171,7 +173,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.mac.stat().st_mode & 0o777, 0o755)
         self.assertEqual(self.windows.read_bytes(), inputs[2].read_bytes())
         for name in ("logo.png", "logo.svg"):
-            self.assertEqual((destination.parent / name).read_bytes(), (ROOT / "assets" / name).read_bytes())
+            self.assertEqual((destination.parent / name).read_bytes(), (assets / name).read_bytes())
 
     def test_all_languages_preserve_repository_release_asset_identity(self):
         for language in ("go", "rust", "cpp"):
