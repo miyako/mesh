@@ -35,12 +35,15 @@ fn run_with_stdin(args: &[&str], input: &[u8]) -> Output {
         .stderr(std::process::Stdio::piped())
         .spawn()
         .expect("failed to spawn mesh-thumb binary");
-    child
-        .stdin
-        .take()
-        .expect("stdin piped")
-        .write_all(input)
-        .expect("write stdin");
+    {
+        let mut stdin = child.stdin.take().expect("stdin piped");
+        match stdin.write_all(input) {
+            Ok(()) => {}
+            // The CLI may reject arguments and exit before reading stdin.
+            Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {}
+            Err(error) => panic!("write stdin: {error}"),
+        }
+    }
     child.wait_with_output().expect("wait for mesh-thumb")
 }
 
