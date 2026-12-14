@@ -2,8 +2,12 @@
 
 Adapted from quickdraw-cli's scripts/verify_asset.py (MIT-licensed,
 miyako/quickdraw-cli). The universal macOS signing/notarization evidence
-requirements are dropped: mesh-thumb releases are unsigned and SHA-256-pinned
-(signed/notarized are both False in the manifest).
+requirements are dropped: mesh-thumb macOS releases are unsigned and
+SHA-256-pinned (signed/notarized are both False in the manifest). The
+Windows release may be Authenticode-signed through the central service
+(miyako/4d-windows-signing); a signed Windows manifest must carry complete
+Authenticode evidence binding the signed binary digest, and an unsigned
+Windows manifest must not carry any.
 """
 
 import argparse
@@ -52,17 +56,36 @@ def verify(archive, expected_target, expected_sha256):
             raise ValueError("manifest schema and protocol must be integers")
         if not isinstance(manifest.get("version"), str) or not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?", manifest["version"]):
             raise ValueError("invalid manifest version")
-        if type(manifest.get("signed")) is not bool or type(manifest.get("notarized")) is not bool:
-            raise ValueError("signing markers must be booleans")
         platform, architecture, filename = TARGETS[expected_target]
         executable = f"bin/{filename}"
         expected = {
             "asset_schema": 1, "protocol": 1, "name": "mesh-thumb", "target": expected_target,
             "platform": platform, "architecture": architecture, "binary": executable,
-            "signed": False, "notarized": False,
         }
+        if type(manifest.get("signed")) is not bool or type(manifest.get("notarized")) is not bool:
+            raise ValueError("signing markers must be booleans")
         if any(manifest.get(key) != value for key, value in expected.items()):
             raise ValueError("manifest platform, architecture or contract mismatch")
+        if expected_target == "universal-apple-darwin":
+            if manifest["signed"] or manifest["notarized"]:
+                raise ValueError("macOS releases are unsigned and not SHA-256-pinned")
+        elif expected_target == "x86_64-pc-windows-msvc":
+            if manifest["notarized"] is not False:
+                raise ValueError("Windows releases are never notarized")
+            authenticode = manifest.get("authenticode")
+            if manifest["signed"] is True:
+                if (not isinstance(authenticode, dict)
+                        or authenticode.get("signed_sha256") != manifest.get("sha256")
+                        or not re.fullmatch(r"[0-9a-f]{64}", authenticode.get("original_sha256", ""))
+                        or authenticode.get("timestamped") is not True
+                        or any(not isinstance(authenticode.get(key), str) or not authenticode[key]
+                               for key in ("subject", "profile_eku", "signer_thumbprint",
+                                           "timestamp_subject"))
+                        or any(not re.fullmatch(r"[0-9a-f]{64}", authenticode.get(key, ""))
+                               for key in ("signer_root_sha256", "timestamp_root_sha256"))):
+                    raise ValueError("invalid Authenticode release evidence")
+            elif authenticode is not None:
+                raise ValueError("unsigned Windows manifest must not carry Authenticode evidence")
         if set(names) != set(manifest["files"]) | {"manifest.json"}:
             raise ValueError("archive entries differ from manifest inventory")
         for name, entry in manifest["files"].items():

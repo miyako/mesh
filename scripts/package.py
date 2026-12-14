@@ -1,9 +1,11 @@
-"""Deterministic native CLI archives for mesh-thumb; never publishes or signs a release.
+"""Deterministic native CLI archives for mesh-thumb; never publishes a release.
 
 Adapted from quickdraw-cli's scripts/package.py (MIT-licensed, miyako/quickdraw-cli).
 Deliberate divergences for mesh-thumb:
-  * the binary is released unsigned and SHA-256-pinned (no codesigning or
-    notarization evidence is produced or asserted);
+  * the macOS binary is released unsigned and SHA-256-pinned (no codesigning
+    or notarization evidence is produced or asserted); the Windows release is
+    Authenticode-signed by the central service (miyako/4d-windows-signing)
+    and binds its evidence.json via --authenticode-evidence;
   * `--version` emits the plain text line `mesh-thumb <version>` (not a JSON
     {"protocol":1,"version":...} object), so the protocol check parses that line;
   * the archive carries the mesh-thumb docs set (docs/cli.md, docs/protocol.md)
@@ -145,7 +147,46 @@ def create_archive(path, files, executable):
             archive.writestr(info, data)
 
 
-def package(binary, target, output):
+def authenticode_release_evidence(data, evidence_path):
+    """Bind the central signer's evidence to the exact signed bytes.
+
+    Mirrors quickdraw-cli's authenticode_release_evidence: the evidence.json
+    is produced by miyako/4d-windows-signing (schema_version 1) and names the
+    approved PE files with their pre/post-signature SHA-256 digests plus the
+    Authenticode signature metadata recorded by the service.
+    """
+    evidence = json.loads(Path(evidence_path).read_text())
+    if (not isinstance(evidence, dict) or evidence.get("schema_version") != 1
+            or not isinstance(evidence.get("files"), list)):
+        raise ValueError("invalid Authenticode signing evidence")
+    matches = [entry for entry in evidence["files"]
+               if isinstance(entry, dict) and entry.get("path") == "mesh-thumb.exe"]
+    if len(matches) != 1:
+        raise ValueError("Authenticode evidence must cover exactly mesh-thumb.exe")
+    entry = matches[0]
+    signature = entry.get("signature")
+    original = entry.get("original_sha256", "")
+    signed = entry.get("signed_sha256", "")
+    if (signed != sha256(data) or not re.fullmatch(r"[0-9a-f]{64}", original)
+            or not isinstance(signature, dict) or signature.get("valid") is not True
+            or signature.get("timestamped") is not True):
+        raise ValueError("Authenticode evidence does not match the signed binary")
+    fields = ("subject", "profile_eku", "signer_thumbprint", "signer_root_sha256",
+              "timestamp_subject", "timestamp_root_sha256")
+    if any(not isinstance(signature.get(key), str) or not signature[key] for key in fields):
+        raise ValueError("Authenticode evidence is incomplete")
+    return {"signed": True, "authenticode": {
+        "original_sha256": original, "signed_sha256": signed,
+        "subject": signature["subject"], "profile_eku": signature["profile_eku"],
+        "signer_thumbprint": signature["signer_thumbprint"],
+        "signer_root_sha256": signature["signer_root_sha256"],
+        "timestamped": True,
+        "timestamp_subject": signature["timestamp_subject"],
+        "timestamp_root_sha256": signature["timestamp_root_sha256"],
+    }}
+
+
+def package(binary, target, output, evidence_path=None):
     binary = binary.resolve(strict=True)
     rustc = subprocess.check_output(["rustc", "-vV"], text=True)
     host = next(line.removeprefix("host: ") for line in rustc.splitlines() if line.startswith("host: "))
@@ -163,6 +204,10 @@ def package(binary, target, output):
         raise ValueError("unsupported package version syntax")
     data = binary.read_bytes()
     check_binary(data, target)
+    if evidence_path is not None and target != "x86_64-pc-windows-msvc":
+        raise ValueError("Authenticode evidence is only accepted for the Windows release")
+    authenticode = (authenticode_release_evidence(data, evidence_path)
+                    if evidence_path is not None else {})
     result = subprocess.run([str(binary), "--version"], check=True, capture_output=True)
     if result.stderr or result.stdout.decode("utf-8") != f"mesh-thumb {version}\n":
         raise ValueError("binary version line differs from this checkout")
@@ -183,6 +228,7 @@ def package(binary, target, output):
         "binary": executable, "sha256": sha256(data), "size": len(data),
         "source_revision": source, "rustc": rustc.strip(),
         "signed": False, "notarized": False,
+        **authenticode,
         "files": {name: {"sha256": sha256(content), "size": len(content)} for name, content in sorted(files.items())},
     }
     files["manifest.json"] = canonical_json(manifest)
@@ -206,9 +252,11 @@ def main():
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--target", choices=TARGETS, required=True)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--authenticode-evidence", type=Path,
+                        help="signing-service evidence.json for the Windows release")
     args = parser.parse_args()
     try:
-        print(package(args.binary, args.target, args.output))
+        print(package(args.binary, args.target, args.output, args.authenticode_evidence))
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f"packaging failed: {error}", file=sys.stderr)
         return 1
