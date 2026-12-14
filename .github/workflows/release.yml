@@ -191,16 +191,19 @@ jobs:
       - name: Build release binary
         run: cargo build --release --bin mesh-thumb
 
-      - name: Stage artifact under its release name
+      # The central policy approves exactly one file name, mesh-thumb.exe:
+      # hand the service the cargo output under that name. The release
+      # name (mesh-thumb-windows-x86_64.exe) is applied after signing.
+      - name: Stage the unsigned executable under its policy name
         shell: bash
         run: |
-          mkdir -p dist
-          mv "target/release/mesh-thumb.exe" "dist/mesh-thumb-windows-x86_64.exe"
+          mkdir -p unsigned
+          cp "target/release/mesh-thumb.exe" "unsigned/mesh-thumb.exe"
 
       - name: Smoke test unsigned executable
         shell: bash
         run: |
-          BIN="$PWD/dist/mesh-thumb-windows-x86_64.exe"
+          BIN="$PWD/unsigned/mesh-thumb.exe"
           "$BIN" capabilities
           "$BIN" --version
           "$BIN" render fixtures/cube_ascii.stl -o "$RUNNER_TEMP/cube.png"
@@ -214,7 +217,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist/mesh-thumb-windows-x86_64.exe
+          path: unsigned/mesh-thumb.exe
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
