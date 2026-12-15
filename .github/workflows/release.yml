@@ -251,6 +251,8 @@ jobs:
       run:
         shell: bash
     env:
+      # Evidence carries a Japanese publisher subject; keep Python I/O UTF-8.
+      PYTHONUTF8: "1"
       SIGNED_ARTIFACT_ID: ${{ needs.sign-windows.outputs.signed-artifact-id }}
       SIGNED_ARTIFACT_DIGEST: ${{ needs.sign-windows.outputs.signed-artifact-digest }}
       UNSIGNED_ARTIFACT_ID: ${{ needs.build-windows.outputs.artifact-id }}

@@ -173,6 +173,11 @@ def _verify_artifact_files(root, expected):
 
 
 def main():
+    # The publisher subject is Japanese; Windows runners default stdout to
+    # cp1252, which cannot encode it.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         expected = {
             "run_id": os.environ["GITHUB_RUN_ID"],
