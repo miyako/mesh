@@ -328,6 +328,10 @@ def prepare_payload(root, scratch, config, unsigned):
     mirror.mkdir()
     for name in ("template.json", "package.json", "LICENSE"):
         shutil.copy2(root / name, mirror / name)
+    if config.get("cli_source") == "external-mesh-thumb-v1":
+        # The reproduced unsigned package re-verifies upstream CLI digests.
+        (mirror / "cli").mkdir()
+        shutil.copy2(root / "cli/asset-lock.json", mirror / "cli/asset-lock.json")
     component = root / "component" / config["repository"]
     if component.is_symlink() or component.parent.is_symlink():
         raise SigningError("component directories must not be symlinks")
@@ -516,6 +520,15 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
             payload, staged = prepare_payload(root, scratch, config, unsigned)
             before = snapshot(staged)
             mac = staged / "Resources/bin/macOS" / config["cli"]
+            upstream = None
+            if config.get("cli_source") == "external-mesh-thumb-v1":
+                # Developer ID signing rewrites the pinned upstream executable:
+                # bind the bytes being signed to the release lock first.
+                lock = json.loads((root / "cli/asset-lock.json").read_text(encoding="utf-8"))
+                upstream = {"tag": lock["tag"], "sourceRevision": lock["source_revision"],
+                            "unsignedBinarySHA256": lock["assets"]["macos"]["binary_sha256"]}
+                if sha256(mac) != upstream["unsignedBinarySHA256"]:
+                    raise SigningError("staged macOS CLI differs from the pinned upstream release")
             libraries = [path for path in sorted((staged / "Libraries").rglob("*"))
                          if path.is_file()]
             signed = [mac]
@@ -558,6 +571,8 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
                         "notarizedViaDMG": True, "origin": "final-mounted-accepted-DMG"},
                 "hostValidation": "required-after-signing",
             }
+            if upstream is not None:
+                proof["upstreamCLI"] = upstream
             proof_file = scratch / (config["repository"] + "-signing.json")
             proof_file.write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
         except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as error:
