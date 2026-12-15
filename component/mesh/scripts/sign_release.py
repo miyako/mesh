@@ -328,6 +328,10 @@ def prepare_payload(root, scratch, config, unsigned):
     mirror.mkdir()
     for name in ("template.json", "package.json", "LICENSE"):
         shutil.copy2(root / name, mirror / name)
+    # compile_component.input_digest also covers workflow-contract.json when
+    # present; without it the reproduced package never matches the marker.
+    if (root / "workflow-contract.json").is_file():
+        shutil.copy2(root / "workflow-contract.json", mirror / "workflow-contract.json")
     if config.get("cli_source") == "external-mesh-thumb-v1":
         # The reproduced unsigned package re-verifies upstream CLI digests.
         (mirror / "cli").mkdir()
