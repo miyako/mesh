@@ -632,5 +632,36 @@ class SigningTests(unittest.TestCase):
                              delivery.synthetic_universal() + b"signature")
 
 
+class CreateDmgRetryTests(unittest.TestCase):
+    def runner(self, failures, message):
+        calls = []
+
+        class Commands:
+            def run(self, label, args, timeout=120, *, cwd=None):
+                calls.append(args)
+                if len(calls) <= failures:
+                    result = subprocess.CompletedProcess(args, 1, "", message)
+                    raise signing.CommandError(label, result, {})
+                return "", ""
+        return Commands(), calls
+
+    def test_resource_busy_is_retried_then_succeeds(self):
+        commands, calls = self.runner(2, "hdiutil: create failed - Resource busy")
+        with patch.object(signing.time, "sleep") as sleep:
+            signing.create_dmg(commands, "payload", "mesh", "/nonexistent/mesh.dmg")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_other_failures_and_exhausted_retries_raise(self):
+        commands, calls = self.runner(1, "hdiutil: create failed - No space left")
+        with patch.object(signing.time, "sleep"), self.assertRaises(signing.CommandError):
+            signing.create_dmg(commands, "payload", "mesh", "/nonexistent/mesh.dmg")
+        self.assertEqual(len(calls), 1)
+        commands, calls = self.runner(9, "Resource busy")
+        with patch.object(signing.time, "sleep"), self.assertRaises(signing.CommandError):
+            signing.create_dmg(commands, "payload", "mesh", "/nonexistent/mesh.dmg", attempts=3)
+        self.assertEqual(len(calls), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

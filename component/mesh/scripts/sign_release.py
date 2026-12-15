@@ -29,6 +29,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 import zipfile
 
@@ -484,6 +485,24 @@ def zip_from_mount(commands, dmg, scratch, staged, signed_paths, secrets, config
     return destination
 
 
+def create_dmg(commands, payload, volume, dmg, attempts=5, delay=10):
+    """hdiutil create fails intermittently with "Resource busy" on hosted
+    macOS runners; retry only that transient error, a bounded number of times."""
+    for attempt in range(1, attempts + 1):
+        try:
+            commands.run("DMG create", [
+                HDIUTIL, "create", "-srcfolder", payload, "-volname", volume,
+                "-fs", "HFS+", "-format", "UDZO", dmg,
+            ])
+            return
+        except CommandError as error:
+            if "Resource busy" not in str(error) or attempt == attempts:
+                raise
+            if Path(dmg).exists():
+                Path(dmg).unlink()
+            time.sleep(delay * attempt)
+
+
 def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
     root = Path(root).resolve()
     env = os.environ if env is None else env
@@ -554,10 +573,7 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
             assert_immutable(before, snapshot(staged), relative_paths)
             package_component.validate_resources(staged, config["cli"])
             dmg = scratch / (config["repository"] + ".dmg")
-            commands.run("DMG create", [
-                HDIUTIL, "create", "-srcfolder", payload, "-volname", config["repository"],
-                "-fs", "HFS+", "-format", "UDZO", dmg,
-            ])
+            create_dmg(commands, payload, config["repository"], dmg)
             sign_file(commands, dmg, identity, keychain.path,
                       "org.4d." + config["repository"] + ".release", runtime=False)
             signature(commands, dmg, secrets["NOTARYTOOL_TEAM_ID"], runtime=False)
