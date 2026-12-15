@@ -6,7 +6,7 @@
         "--version"
       ],
       "exitCode": 0,
-      "stdout": "mesh-thumb 0.3.0\n",
+      "stdout": "mesh-thumb 0.3.1\n",
       "stderr": ""
     },
     {
@@ -15,7 +15,7 @@
         "--json"
       ],
       "exitCode": 0,
-      "stdoutPattern": "\\{\\\n\\ \\ \"schema_version\":\\ 1,\\\n\\ \\ \"success\":\\ true,\\\n\\ \\ \"result\":\\ \\{\\\n\\ \\ \\ \\ \"app\":\\ \"mesh\\-thumb\",\\\n\\ \\ \\ \\ \"backends\":\\ \\[\\\n\\ \\ \\ \\ \\ \\ \"auto\",\\\n\\ \\ \\ \\ \\ \\ \"cpu\"\\\n\\ \\ \\ \\ \\],\\\n\\ \\ \\ \\ \"formats\":\\ \\[\\\n\\ \\ \\ \\ \\ \\ \"stl\",\\\n\\ \\ \\ \\ \\ \\ \"ply\"\\\n\\ \\ \\ \\ \\],\\\n\\ \\ \\ \\ \"gpu_backend_available\":\\ false,\\\n\\ \\ \\ \\ \"max_input_bytes\":\\ 1073741824,\\\n\\ \\ \\ \\ \"max_output_dimension\":\\ 8192,\\\n\\ \\ \\ \\ \"max_output_pixels\":\\ 67108864,\\\n\\ \\ \\ \\ \"max_quality\":\\ 8,\\\n\\ \\ \\ \\ \"version\":\\ \"0\\.3\\.0\",\\\n\\ \\ \\ \\ \"views\":\\ \\[\\\n\\ \\ \\ \\ \\ \\ \"iso\",\\\n\\ \\ \\ \\ \\ \\ \"top\",\\\n\\ \\ \\ \\ \\ \\ \"front\",\\\n\\ \\ \\ \\ \\ \\ \"side\"\\\n\\ \\ \\ \\ \\]\\\n\\ \\ \\}\\\n\\}\\\n",
+      "stdoutPattern": "\\{\\\n\\ \\ \"schema_version\":\\ 1,\\\n\\ \\ \"success\":\\ true,\\\n\\ \\ \"result\":\\ \\{\\\n\\ \\ \\ \\ \"app\":\\ \"mesh\\-thumb\",\\\n\\ \\ \\ \\ \"backends\":\\ \\[\\\n\\ \\ \\ \\ \\ \\ \"auto\",\\\n\\ \\ \\ \\ \\ \\ \"cpu\"\\\n\\ \\ \\ \\ \\],\\\n\\ \\ \\ \\ \"formats\":\\ \\[\\\n\\ \\ \\ \\ \\ \\ \"stl\",\\\n\\ \\ \\ \\ \\ \\ \"ply\"\\\n\\ \\ \\ \\ \\],\\\n\\ \\ \\ \\ \"gpu_backend_available\":\\ false,\\\n\\ \\ \\ \\ \"max_input_bytes\":\\ 1073741824,\\\n\\ \\ \\ \\ \"max_output_dimension\":\\ 8192,\\\n\\ \\ \\ \\ \"max_output_pixels\":\\ 67108864,\\\n\\ \\ \\ \\ \"max_quality\":\\ 8,\\\n\\ \\ \\ \\ \"version\":\\ \"0\\.3\\.1\",\\\n\\ \\ \\ \\ \"views\":\\ \\[\\\n\\ \\ \\ \\ \\ \\ \"iso\",\\\n\\ \\ \\ \\ \\ \\ \"top\",\\\n\\ \\ \\ \\ \\ \\ \"front\",\\\n\\ \\ \\ \\ \\ \\ \"side\"\\\n\\ \\ \\ \\ \\]\\\n\\ \\ \\}\\\n\\}\\\n",
       "stderr": ""
     },
     {

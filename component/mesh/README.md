@@ -196,7 +196,7 @@ as one prefixed line `mesh-thumb: <code>: <message>`; exit codes are advisory
 
 | Invocation | Status / stdout / stderr |
 | --- | --- |
-| `mesh-thumb --version` | 0 / `mesh-thumb 0.3.0` + LF (plain text, no JSON) / empty |
+| `mesh-thumb --version` | 0 / `mesh-thumb 0.3.1` + LF (plain text, no JSON) / empty |
 | `mesh-thumb capabilities --json` | 0 / capabilities envelope / empty |
 | `mesh-thumb inspect FILE --json` | 0 / inspect envelope / empty |
 | `mesh-thumb render FILE -o OUT.png --size 64 --json` | 0 / render envelope / empty |

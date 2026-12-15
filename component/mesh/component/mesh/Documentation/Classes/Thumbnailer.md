@@ -28,7 +28,7 @@ value:Object}`. `render` additionally validates the returned PNG header before
 exposing success and reports `pngValid:true` plus the deterministic output
 size `pngSize`. stdout carries the mesh-thumb JSON envelope untouched; `value`
 is its `result` member. `version` stdout is the plain text
-`mesh-thumb 0.3.0\n` and `value` is parsed from it.
+`mesh-thumb 0.3.1\n` and `value` is parsed from it.
 
 Failures have `ok:false` and `error:{code,message{,path,stage,details}}`.
 `render`/`inspect`/`capabilities` decode the stdout envelope even when the

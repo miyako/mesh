@@ -4,16 +4,16 @@
     "casesPath": "/cases",
     "cases": [
       {
-        "stdout": "mesh-thumb 0.3.0\n",
+        "stdout": "mesh-thumb 0.3.1\n",
         "stderr": "",
         "exitCode": 0,
         "value": {
           "name": "mesh-thumb",
-          "version": "0.3.0"
+          "version": "0.3.1"
         }
       },
       {
-        "stdout": "{\n  \"schema_version\": 1,\n  \"success\": true,\n  \"result\": {\n    \"app\": \"mesh-thumb\",\n    \"backends\": [\n      \"auto\",\n      \"cpu\"\n    ],\n    \"formats\": [\n      \"stl\",\n      \"ply\"\n    ],\n    \"gpu_backend_available\": false,\n    \"max_input_bytes\": 1073741824,\n    \"max_output_dimension\": 8192,\n    \"max_output_pixels\": 67108864,\n    \"max_quality\": 8,\n    \"version\": \"0.3.0\",\n    \"views\": [\n      \"iso\",\n      \"top\",\n      \"front\",\n      \"side\"\n    ]\n  }\n}\n",
+        "stdout": "{\n  \"schema_version\": 1,\n  \"success\": true,\n  \"result\": {\n    \"app\": \"mesh-thumb\",\n    \"backends\": [\n      \"auto\",\n      \"cpu\"\n    ],\n    \"formats\": [\n      \"stl\",\n      \"ply\"\n    ],\n    \"gpu_backend_available\": false,\n    \"max_input_bytes\": 1073741824,\n    \"max_output_dimension\": 8192,\n    \"max_output_pixels\": 67108864,\n    \"max_quality\": 8,\n    \"version\": \"0.3.1\",\n    \"views\": [\n      \"iso\",\n      \"top\",\n      \"front\",\n      \"side\"\n    ]\n  }\n}\n",
         "stderr": "",
         "exitCode": 0,
         "value": {
@@ -31,7 +31,7 @@
           "max_output_dimension": 8192,
           "max_output_pixels": 67108864,
           "max_quality": 8,
-          "version": "0.3.0",
+          "version": "0.3.1",
           "views": [
             "iso",
             "top",
@@ -44,11 +44,11 @@
     "assertions": [
       {
         "path": "/cases/0/stdout",
-        "equals": "mesh-thumb 0.3.0\n"
+        "equals": "mesh-thumb 0.3.1\n"
       },
       {
         "path": "/cases/0/value/version",
-        "equals": "0.3.0"
+        "equals": "0.3.1"
       },
       {
         "path": "/cases/0/value/name",
@@ -56,7 +56,7 @@
       },
       {
         "path": "/cases/1/value/version",
-        "equals": "0.3.0"
+        "equals": "0.3.1"
       },
       {
         "path": "/cases/1/value/app",
@@ -100,7 +100,7 @@
         "path": "/renamedExecutable",
         "equals": {
           "ok": true,
-          "stdout": "mesh-thumb 0.3.0\n",
+          "stdout": "mesh-thumb 0.3.1\n",
           "stderr": "",
           "exitCode": 0
         }

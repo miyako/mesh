@@ -62,9 +62,9 @@ class ReleaseSourceTests(unittest.TestCase):
         self.git("remote", "add", "origin", self.origin_url)
         self.git("commit", "-q", "--allow-empty", "-m", "fixture")
         if external:
-            lock = {"schema": 1, "repository": "miyako/mesh", "version": "0.3.0",
-                    "tag": "v0.3.0", "source_revision": "a" * 40, "assets": {
-                        platform: {"url": "https://github.com/miyako/mesh/releases/download/v0.3.0/" + platform + ".zip",
+            lock = {"schema": 1, "repository": "miyako/mesh", "version": "0.3.1",
+                    "tag": "v0.3.1", "source_revision": "a" * 40, "assets": {
+                        platform: {"url": "https://github.com/miyako/mesh/releases/download/v0.3.1/" + platform + ".zip",
                                    "target": target, "sha256": "a" * 64,
                                    "binary_sha256": "b" * 64, "manifest_sha256": "c" * 64}
                         for platform, target in (("macos", "universal-apple-darwin"),
@@ -320,7 +320,7 @@ class ReleaseSourceTests(unittest.TestCase):
         external = (self.root / "cli/asset-lock.json").exists()
         path = self.root / ("tests/cli-contract.json" if external else "tests/test_cli.py")
         original = path.read_text()
-        changed = (original.replace("mesh-thumb 0.3.0\\n", "mesh-thumb 9.9.9\\n") if external else
+        changed = (original.replace("mesh-thumb 0.3.1\\n", "mesh-thumb 9.9.9\\n") if external else
                    original.replace('"version":"0.1.0"', '"version":"9.9.9"'))
         self.assertNotEqual(changed, original)
         path.write_text(changed)

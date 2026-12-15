@@ -4,7 +4,7 @@
   "binary": "bin/mesh-thumb",
   "files": {
     "Cargo.lock": {
-      "sha256": "16fbd5fac7c741e0fa9d204097008bcb2c0ec894d1ffa8840d41e721f6d5242c",
+      "sha256": "67797fcd4e1d697b04ca7c829b9af4758f1a8860fdc03d93e520506875d45a9d",
       "size": 13170
     },
     "LICENSE": {
@@ -12,11 +12,11 @@
       "size": 1071
     },
     "README.md": {
-      "sha256": "c39f27de60c0d2732e9029148ecf64fe33f34313681db5bc66413ca7640fc711",
-      "size": 5786
+      "sha256": "931eaf5a615e83ea63d68bc2f5e06d1d577f645db73e2d713a8ef0dae595582d",
+      "size": 6625
     },
     "bin/mesh-thumb": {
-      "sha256": "c29acf39fb0a71e20a8771c1f1f32d173c4215a9009bfc3ae8bc71fd7bdf3726",
+      "sha256": "364ab49e233c90f93b4fd5231217f113c7cc373cfbae9e83b3e8ffa4d563ad43",
       "size": 3108608
     },
     "docs/cli.md": {
@@ -485,10 +485,10 @@
   "platform": "macos",
   "protocol": 1,
   "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
-  "sha256": "c29acf39fb0a71e20a8771c1f1f32d173c4215a9009bfc3ae8bc71fd7bdf3726",
+  "sha256": "364ab49e233c90f93b4fd5231217f113c7cc373cfbae9e83b3e8ffa4d563ad43",
   "signed": false,
   "size": 3108608,
-  "source_revision": "25c2775ab5a3c30c3122545d8447a73640ba0f44",
+  "source_revision": "f64aaa61e90f9689776ffb8f9e0b4f9ca5af1e09",
   "target": "universal-apple-darwin",
-  "version": "0.3.0"
+  "version": "0.3.1"
 }

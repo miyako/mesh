@@ -1,23 +1,23 @@
 {
   "schema": 1,
   "repository": "miyako/mesh",
-  "version": "0.3.0",
-  "source_revision": "25c2775ab5a3c30c3122545d8447a73640ba0f44",
-  "tag": "v0.3.0",
+  "version": "0.3.1",
+  "source_revision": "f64aaa61e90f9689776ffb8f9e0b4f9ca5af1e09",
+  "tag": "v0.3.1",
   "assets": {
     "macos": {
-      "url": "https://github.com/miyako/mesh/releases/download/v0.3.0/mesh-thumb-v0.3.0-universal-apple-darwin.zip",
-      "sha256": "a100371a0cbdb123682c30412b38afa1b0258e5203c8756835756b38371806c0",
+      "url": "https://github.com/miyako/mesh/releases/download/v0.3.1/mesh-thumb-v0.3.1-universal-apple-darwin.zip",
+      "sha256": "d1a182a02a05a03d0aa7d4c4bee41b2b67a5aeb2ca4fec320c527f85efa0e4ea",
       "target": "universal-apple-darwin",
-      "binary_sha256": "c29acf39fb0a71e20a8771c1f1f32d173c4215a9009bfc3ae8bc71fd7bdf3726",
-      "manifest_sha256": "87fbddf4ccb9ffc93f83393a905926ea180f67919ae1da100afedb778bbbfca0"
+      "binary_sha256": "364ab49e233c90f93b4fd5231217f113c7cc373cfbae9e83b3e8ffa4d563ad43",
+      "manifest_sha256": "8b6c933a358ac29113d2d24d1dab0c06b6a4057952764bb8f52fb60fa69cabf4"
     },
     "windows": {
-      "url": "https://github.com/miyako/mesh/releases/download/v0.3.0/mesh-thumb-v0.3.0-x86_64-pc-windows-msvc.zip",
-      "sha256": "8760a7b8c8650da41fd947c4bde2dac7a916727ba1ae7505ef37d42c936de772",
+      "url": "https://github.com/miyako/mesh/releases/download/v0.3.1/mesh-thumb-v0.3.1-x86_64-pc-windows-msvc.zip",
+      "sha256": "88a7710e9be865d77d0018e38b5d494e1349ac023194716e306b4528c8a2dab4",
       "target": "x86_64-pc-windows-msvc",
-      "binary_sha256": "9144473e87e8bf2d8da0ccc1c00dca7693fd4c2faf8356680dc1a1c3c402e5fa",
-      "manifest_sha256": "c7ed4c2cb1840d31bde10d6830db86b40d1026c356b26d5aba1107a34f4ba6d5"
+      "binary_sha256": "7355ca2d0109c83bc8be91fd0d3e8c072a0bde57775ab28232097268b52b641a",
+      "manifest_sha256": "2dcd582cf14ecb28347c872756e5d80135b5a4d884b3e85a3b80b9b334f236c3"
     }
   }
 }
