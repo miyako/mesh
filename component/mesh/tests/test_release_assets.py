@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import unittest.mock
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -208,17 +209,43 @@ class ReleaseAssetsTests(unittest.TestCase):
             run.assert_not_called()
 
     def test_gh_receives_only_verified_literal_assets_and_existing_tag(self):
+        def fake(arguments, **kwargs):
+            if arguments[:3] == ["gh", "release", "create"]:
+                self.created = [Path(a).name for a in arguments if Path(a).is_file()]
+            result = unittest.mock.MagicMock()
+            result.stdout = json.dumps({"isDraft": True,
+                                        "assets": [{"name": n} for n in getattr(self, "created", [])]})
+            return result
         with patch.object(release_assets, "commit", return_value=self.revision), patch.object(
                 release_assets, "verify_tag") as tag, patch.object(
-                release_assets.subprocess, "run") as run:
+                release_assets.subprocess, "run", side_effect=fake) as run:
             release_assets.publish(self.root, "owner/example-component", "0.1.0", self.revision)
         tag.assert_called_once_with(self.root, "0.1.0", self.revision)
-        arguments = run.call_args.args[0]
-        self.assertEqual(arguments[:4], ["gh", "release", "create", "0.1.0"])
-        self.assertIn("--verify-tag", arguments)
-        self.assertIn(str(self.evidence), arguments)
-        self.assertNotIn("shell", run.call_args.kwargs)
-        self.assertNotIn("*.zip", arguments)
+        create, view, edit = (call.args[0] for call in run.call_args_list)
+        self.assertEqual(create[:4], ["gh", "release", "create", "0.1.0"])
+        self.assertIn("--verify-tag", create)
+        self.assertIn("--draft", create)
+        self.assertIn(str(self.evidence), create)
+        self.assertNotIn("*.zip", create)
+        self.assertEqual(view[:4], ["gh", "release", "view", "0.1.0"])
+        self.assertEqual(edit[:4], ["gh", "release", "edit", "0.1.0"])
+        self.assertIn("--draft=false", edit)
+        self.assertIn("--latest", edit)
+        for call in run.call_args_list:
+            self.assertNotIn("shell", call.kwargs)
+
+    def test_incomplete_draft_is_never_published(self):
+        def fake(arguments, **kwargs):
+            result = unittest.mock.MagicMock()
+            result.stdout = json.dumps({"isDraft": True, "assets": []})
+            return result
+        with patch.object(release_assets, "commit", return_value=self.revision), patch.object(
+                release_assets, "verify_tag"), patch.object(
+                release_assets.subprocess, "run", side_effect=fake) as run:
+            with self.assertRaisesRegex(ValueError, "left unpublished"):
+                release_assets.publish(self.root, "owner/example-component", "0.1.0", self.revision)
+        self.assertFalse(any(call.args[0][:3] == ["gh", "release", "edit"]
+                             for call in run.call_args_list))
 
     def test_release_secret_gate_follows_version_policy(self):
         workflow = (ROOT / ".github/workflows/build.yml").read_text()
@@ -240,10 +267,12 @@ class ReleaseAssetsTests(unittest.TestCase):
         with patch.object(release_assets, "verify_assets", side_effect=lambda *args: order.append("assets") or [
                 self.evidence]), patch.object(
                 release_assets, "create_release_tag", side_effect=lambda *args: order.append("tag")), patch.object(
-                release_assets.subprocess, "run", side_effect=lambda *args, **kwargs: order.append("release")):
+                release_assets.subprocess, "run", side_effect=lambda arguments, **kwargs: order.append(
+                    "release " + arguments[2]) or unittest.mock.MagicMock(stdout=json.dumps(
+                        {"isDraft": True, "assets": [{"name": self.evidence.name}]}))):
             release_assets.publish(self.root, "owner/example-component", "0.1.0",
                                    self.revision, create_tag=True)
-        self.assertEqual(order, ["assets", "tag", "release"])
+        self.assertEqual(order, ["assets", "tag", "release create", "release view", "release edit"])
 
     def test_failed_or_unexecuted_acceptance_never_mutates_refs_or_releases(self):
         baseline = copy.deepcopy(self.report)

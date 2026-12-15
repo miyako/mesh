@@ -404,4 +404,6 @@ jobs:
               assert path.read_bytes() == staged[name].read_bytes(), f"downloaded asset differs: {name}"
           print(f"Verified {len(downloaded)} release assets byte-for-byte")
           PY
-          gh release edit "$RELEASE_TAG" --draft=false
+          # CLI releases are pre-releases and never Latest: Latest belongs to
+          # the 4D component releases (mesh.zip) the Dependency manager uses.
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false

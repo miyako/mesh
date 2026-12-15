@@ -2,6 +2,7 @@
 """Verify downloaded accepted assets before creating a release tag and publication."""
 import argparse
 from pathlib import Path
+import json
 import re
 import subprocess
 
@@ -153,8 +154,23 @@ def publish(root, repository, tag, revision, apple_signing=False, *, create_tag=
            if apple_signing else "Unsigned release; no Apple credentials were used. ")
         + "Adjacent acceptance evidence binds the assets, source revision, native manifests and host reports. "
         "Native Intel/Windows 4D and installed-release download checks remain separate observations.")
+    # Draft first: the release only becomes public, and Latest, once every
+    # verified asset (the dependency-manager <repository>.zip included) is
+    # attached. A failed upload leaves a private draft, never a public
+    # release without its ZIP.
     subprocess.run(["gh", "release", "create", tag, *(str(path) for path in assets),
-                    "--repo", repository, "--verify-tag", "--title", tag, "--notes", notes],
+                    "--repo", repository, "--verify-tag", "--draft",
+                    "--title", tag, "--notes", notes],
+                   cwd=root, check=True)
+    view = subprocess.run(["gh", "release", "view", tag, "--repo", repository,
+                           "--json", "isDraft,assets"],
+                          cwd=root, check=True, capture_output=True, text=True)
+    draft = json.loads(view.stdout)
+    attached = {asset.get("name") for asset in draft.get("assets", [])}
+    if draft.get("isDraft") is not True or attached != {path.name for path in assets}:
+        raise ValueError("draft release assets differ from the verified assets; left unpublished")
+    subprocess.run(["gh", "release", "edit", tag, "--repo", repository,
+                    "--draft=false", "--latest"],
                    cwd=root, check=True)
 
 
