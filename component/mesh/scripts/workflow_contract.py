@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the inherited CI, Bump version and Build roles without mutations."""
+"""Validate CI and the integrated Build roles without mutations."""
 import argparse
 import json
 from pathlib import Path, PurePosixPath
@@ -142,13 +142,16 @@ def validate(root=ROOT):
     configuration(root)
     folder = root / ".github/workflows"
     require(folder.is_dir() and not folder.is_symlink(), "missing workflow directory")
-    require({p.name for p in folder.iterdir()} == {"ci.yml", "bump-version.yml", "build.yml"},
-            "exactly ci.yml, bump-version.yml and build.yml are required")
+    names = {p.name for p in folder.iterdir()}
+    required = {'build.yml', 'ci.yml'}
+    allowed = {'build.yml', 'ci.yml'}
+    require(required <= names and names <= allowed and 'bump-version.yml' not in names,
+            "exactly the validated workflow files are required; bump-version.yml is integrated into Build")
     documents = {name: yaml_document(regular(root, ".github/workflows/" + name + ".yml"))
-                 for name in ("ci", "bump-version", "build")}
-    ci, bump, build = documents["ci"], documents["bump-version"], documents["build"]
-    require(ci.get("name") == "CI" and bump.get("name") == "Bump version"
-            and build.get("name") == "Build", "workflow names must be CI/Bump version/Build")
+                 for name in ("ci", "build")}
+    ci, build = documents["ci"], documents["build"]
+    require(ci.get("name") == "CI"
+            and build.get("name") == "Build", "workflow names must be CI/Build")
     ci_trigger = ci.get("on")
     require(isinstance(ci_trigger, dict), "CI triggers must be an object")
     reusable = ci_trigger.get("workflow_call")
@@ -165,27 +168,22 @@ def validate(root=ROOT):
             "source_sha": {"type": "string", "default": ""},
             "release_call": {"type": "boolean", "default": False}}},
     }, "CI triggers/reusable inputs must retain the canonical contract")
-    for document in (bump, build):
+    for document in (build,):
         trigger = document.get("on")
         require(isinstance(trigger, dict) and set(trigger) == {"workflow_dispatch"},
                 "release-facing actions must be manual only")
-    bump_inputs = bump["on"]["workflow_dispatch"]["inputs"]
-    require(set(bump_inputs) == {"mode"}, "Bump version accepts only mode")
-    mode = bump_inputs["mode"]
-    require(mode.get("type") == "choice" and mode.get("required") is True
-            and mode.get("options") == ["patch", "minor", "major"] and mode.get("default") == "patch",
-            "Bump version requires patch/minor/major with default patch")
     dispatch = build["on"]["workflow_dispatch"]
-    require(not (dispatch or {}).get("inputs"), "Build has no inputs: signing follows the version policy")
+    dispatch_inputs = (dispatch or {}).get("inputs") or {}
+    require(set(dispatch_inputs) == {"mode"}, "Build accepts only the semantic mode input")
+    mode = dispatch_inputs["mode"]
+    require(mode.get("type") == "choice" and mode.get("required") is False
+            and mode.get("options") == ["patch", "minor", "major"] and mode.get("default") == "patch",
+            "Build requires patch/minor/major with default patch")
     require(build.get("concurrency") == {"group": "publish", "cancel-in-progress": False},
             "Build must not cancel an active publication")
-    require(bump.get("concurrency") == {
-        "group": "bump-version-${{ github.ref }}", "cancel-in-progress": False},
-        "serialize source bumps per selected branch")
     expected_jobs = {
         "ci": {"configuration": None, "native": "configuration", "assembly": ["configuration", "native"]},
-        "bump-version": {"bump": None},
-        "build": {"preflight": None, "native": "preflight", "compile": ["preflight", "native"],
+        "build": {"bump": None, "preflight": "bump", "native": "preflight", "compile": ["preflight", "native"],
                   "publish": ["preflight", "compile"]},
     }
     for name, document in documents.items():
@@ -195,7 +193,7 @@ def validate(root=ROOT):
         for job_name, job in jobs.items():
             require(job.get("needs") == expected_jobs[name][job_name], "missing mandatory job dependency")
             permissions = ({"contents": "write"} if (name, job_name) in {
-                ("bump-version", "bump"), ("build", "publish")} else None)
+                ("build", "bump"), ("build", "publish")} else None)
             require(job.get("permissions") == permissions, "unexpected job write permission")
             require(name == "ci" or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
@@ -203,8 +201,9 @@ def validate(root=ROOT):
                 require("continue-on-error" not in step, "step failure bypass prohibited")
                 if step.get("uses") == "actions/checkout@v4":
                     expected_ref = ("${{ inputs.source_sha || github.sha }}" if name == "ci" else
-                                    "${{ github.sha }}" if job_name in {"bump", "preflight"}
-                                    else "${{ needs.preflight.outputs.source_sha }}")
+                                    "${{ github.sha }}" if job_name in {"bump", "regenerate"} else
+                                    "${{ needs.bump.outputs.source_sha }}" if (name, job_name) == ("build", "preflight") else
+                                    "${{ needs.preflight.outputs.source_sha }}")
                     require(step.get("with", {}).get("ref") == expected_ref, "checkout must use canonical source SHA")
                     if job_name in {"bump", "preflight", "publish"}:
                         require(step["with"].get("fetch-depth") == 0, "release source requires full history")
@@ -238,9 +237,15 @@ def validate(root=ROOT):
         "apple_signing": "${{ steps.signing_policy.outputs.apple_signing }}"},
         "preflight outputs must identify the dispatch SHA/source version/policy")
     source = command(version, "release_source.py --repository")[1]
-    require(source.get("id") == "source" and source.get("env") == {"GH_TOKEN": "${{ github.token }}"},
+    require(source.get("id") == "source" and source.get("env") == {"GH_TOKEN": "${{ github.token }}", "GITHUB_SHA": "${{ needs.bump.outputs.source_sha }}"},
             "preflight must check authenticated remote availability")
-    bump_job = bump["jobs"]["bump"]
+    bump_job = build["jobs"]["bump"]
+    bump_guard = bump_job["steps"][0]
+    bump_guard_commands = [tokens for line in bump_guard.get("run", "").splitlines()
+                           if (tokens := shell_tokens(line))]
+    require(bump_guard.get("if") == "github.ref != 'refs/heads/main'"
+            and len(bump_guard_commands) == 2 and bump_guard_commands[0][0] == "echo"
+            and bump_guard_commands[1] == ["exit", "1"], "Build bump requires a fail-closed main guard")
     require(command(bump_job, "scripts/workflow_contract.py")[0]
             < command(bump_job, "release_source.py")[0], "validate before source mutation")
     require(command(bump_job, "release_source.py")[1].get("env") == {"MODE": "${{ inputs.mode }}"},
@@ -254,7 +259,7 @@ def validate(root=ROOT):
                                     "ci_config.py validate", "sign_release.py",
                                     "pip install -r tooling/requirements-workflow.txt"})):
         for step in job["steps"]:
-            if step is guard:
+            if step is guard or step is bump_guard:
                 continue
             if "run" in step:
                 require(sum(needle in step["run"] for needle in allowed) == 1,

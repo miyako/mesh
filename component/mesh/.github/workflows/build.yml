@@ -1,6 +1,13 @@
 name: Build
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Semantic source version increment
+        required: false
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 
 permissions:
   contents: read
@@ -10,12 +17,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  preflight:
+  bump:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     outputs:
-      source_sha: ${{ steps.source.outputs.source_sha }}
-      release_tag: ${{ steps.source.outputs.release_tag }}
-      apple_signing: ${{ steps.signing_policy.outputs.apple_signing }}
+      source_sha: ${{ steps.bump.outputs.source_sha }}
+      release_tag: ${{ steps.bump.outputs.tag }}
     steps:
       - name: Require manual publication from main
         if: github.ref != 'refs/heads/main'
@@ -31,12 +39,43 @@ jobs:
           python-version: '3.12'
       - name: Install pinned workflow validator dependency
         run: python -m pip install -r tooling/requirements-workflow.txt
+      - name: Validate canonical workflow contract before version mutation
+        run: python scripts/workflow_contract.py
+      - name: Bump synchronized source metadata and commit the selected branch
+        id: bump
+        env:
+          MODE: ${{ inputs.mode }}
+        run: python scripts/release_source.py --repository "$GITHUB_REPOSITORY" bump --mode "$MODE"
+
+  preflight:
+    needs: bump
+    runs-on: ubuntu-24.04
+    outputs:
+      source_sha: ${{ steps.source.outputs.source_sha }}
+      release_tag: ${{ steps.source.outputs.release_tag }}
+      apple_signing: ${{ steps.signing_policy.outputs.apple_signing }}
+    steps:
+      - name: Require manual publication from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Build must be run on main." >&2
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.bump.outputs.source_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned workflow validator dependency
+        run: python -m pip install -r tooling/requirements-workflow.txt
       - name: Validate canonical workflow contract before building
         run: python scripts/workflow_contract.py
       - name: Validate immutable source version, main ancestry and release availability before builds
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ needs.bump.outputs.source_sha }}
         run: python scripts/release_source.py --repository "$GITHUB_REPOSITORY" preflight
       - name: Require initialized matching repository, version and explicit 4D opt-in
         env:

@@ -117,32 +117,35 @@ class ReleaseRefTests(unittest.TestCase):
             with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "template.json version"):
                 ci_config.load_config(ROOT, tag=tag)
 
-    def test_separate_source_bump_and_main_only_immutable_build(self):
+    def test_integrated_source_bump_and_main_only_immutable_build(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         release = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
-        bump = (ROOT / ".github/workflows/bump-version.yml").read_text(encoding="utf-8")
         self.assertEqual(sorted(path.name for path in (ROOT / ".github/workflows").iterdir()),
-                         ["build.yml", "bump-version.yml", "ci.yml"])
+                         ["build.yml", "ci.yml"])
         self.assertTrue(ci.startswith("name: CI\n"))
         self.assertTrue(release.startswith("name: Build\n"))
-        self.assertTrue(bump.startswith("name: Bump version\n"))
         self.assertIn("branches: ['**']", ci)
         self.assertNotIn("  push:", release)
         self.assertNotIn("version_tag:", release)
-        self.assertNotIn("mode:", release)
-        self.assertIn("options: [patch, minor, major]", bump)
-        self.assertIn("default: patch", bump)
+        self.assertIn("mode:", release)
+        self.assertIn("options: [patch, minor, major]", release)
+        self.assertIn("default: patch", release)
+        self.assertIn("  bump:\n", release)
+        self.assertIn("    needs: bump\n", release)
         self.assertIn("group: publish\n  cancel-in-progress: false", release)
         self.assertIn("if: github.ref != 'refs/heads/main'", release)
         self.assertIn("ref: ${{ github.sha }}", release)
-        self.assertNotIn("bump_release.py", release)
+        self.assertIn("ref: ${{ needs.bump.outputs.source_sha }}", release)
+        self.assertIn("GITHUB_SHA: ${{ needs.bump.outputs.source_sha }}", release)
+        self.assertNotIn("bump-version.yml", release)
         self.assertIn("release_tag: ${{ steps.source.outputs.release_tag }}", release)
-        self.assertIn('scripts/release_source.py --repository "$GITHUB_REPOSITORY" bump --mode "$MODE"', bump)
+        self.assertIn('scripts/release_source.py --repository "$GITHUB_REPOSITORY" bump --mode "$MODE"', release)
+        self.assertIn('scripts/release_source.py --repository "$GITHUB_REPOSITORY" preflight', release)
         self.assertNotIn('v${{ steps.source.outputs', release)
         self.assertNotIn("git commit", release)
         self.assertNotIn("git push", release)
-        self.assertEqual(release.count("contents: write"), 1)
-        self.assertEqual(bump.count("contents: write"), 1)
+        self.assertEqual(release.count("contents: write"), 2)
+        bump = release.split("  bump:\n", 1)[1].split("  preflight:\n", 1)[0]
         self.assertNotIn("scripts/release_assets.py", bump)
         self.assertNotIn("workflow run", bump)
         self.assertEqual(ci.count("uses: actions/checkout@v4"), 3)
@@ -154,11 +157,24 @@ class ReleaseRefTests(unittest.TestCase):
         self.assertIn("source_sha: ${{ needs.preflight.outputs.source_sha }}", release)
         self.assertIn("release_call: true", release)
         self.assertEqual(release.count("ref: ${{ needs.preflight.outputs.source_sha }}"), 2)
+        self.assertEqual(release.count("ref: ${{ needs.bump.outputs.source_sha }}"), 1)
         self.assertEqual(release.count('validate --release --tag "$RELEASE_TAG"'), 2)
         self.assertIn('--tool4d .tools/tool4d.app/Contents/MacOS/tool4d --tag "$RELEASE_TAG"', release)
         self.assertIn("--create-tag --publish", release)
         self.assertNotIn("git tag ", release)
         self.assertIn("--verify-tag", (ROOT / "scripts/release_assets.py").read_text())
+
+    def test_monorepo_mirror_has_integrated_build(self):
+        outer = ROOT.parent.parent
+        build = outer / ".github/workflows/component-build.yml"
+        if not build.is_file():
+            self.skipTest("standalone component checkout has no monorepo mirror")
+        text = build.read_text(encoding="utf-8")
+        self.assertIn("mode:", text)
+        self.assertIn("  bump:\n", text)
+        self.assertIn("    needs: bump\n", text)
+        self.assertIn("ref: ${{ needs.bump.outputs.source_sha }}", text)
+        self.assertFalse((outer / ".github/workflows/component-bump-version.yml").exists())
 
     def test_main_guard_rejects_nonmanual_and_nonmain_runs(self):
         release_ref.require_main({"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main"})

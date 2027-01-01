@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import sys
@@ -55,6 +56,13 @@ def configuration(root, repository=None):
     # Check paths before load_config follows any component metadata.
     for relative in ("template.json", "package.json"):
         parse_json(regular(root, relative).read_text(encoding="utf-8"))
+    info_path = regular(root, "Info.plist")
+    try:
+        info = plistlib.loads(info_path.read_bytes())
+    except (plistlib.InvalidFileException, ValueError) as error:
+        raise ValueError("Info.plist must be a valid property list") from error
+    if not isinstance(info, dict):
+        raise ValueError("Info.plist must contain a dictionary")
     actual = github_repository(root)
     expected = repository or os.environ.get("GITHUB_REPOSITORY") or actual
     if not expected or not actual:
@@ -65,6 +73,9 @@ def configuration(root, repository=None):
         raise ValueError("cannot bump the original template repository")
     config = load_config(root, initialized=True, repository=expected)
     stable(config["version"])
+    for key in ("CFBundleShortVersionString", "CFBundleVersion"):
+        if info.get(key) != config["version"]:
+            raise ValueError(f"inconsistent component version in Info.plist: {key}")
     component = Path("component") / config["repository"]
     for relative in (
             component / "Project" / (config["repository"] + ".4DProject"),
@@ -115,6 +126,18 @@ def plan(root, version, repository=None):
 
     for relative in ("template.json", "package.json"):
         metadata(relative)
+
+    info_before = read("Info.plist")
+    try:
+        info = plistlib.loads(info_before.encode("utf-8"))
+    except (plistlib.InvalidFileException, ValueError) as error:
+        raise ValueError("Info.plist must be a valid property list") from error
+    for key in ("CFBundleShortVersionString", "CFBundleVersion"):
+        if info.get(key) != old:
+            raise ValueError(f"inconsistent component version in Info.plist: {key}")
+        info[key] = version
+    save("Info.plist", info_before,
+         plistlib.dumps(info, sort_keys=False).decode("utf-8"))
 
     if config.get("cli_source") == "external-mesh-thumb-v1":
         from external_cli import configuration as asset_configuration

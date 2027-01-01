@@ -30,6 +30,18 @@ class BumpReleaseTests(unittest.TestCase):
             shutil.copy2(ROOT / name, self.root / name)
         shutil.copy2(ROOT / "tests/test_cli.py", self.root / "tests/test_cli.py")
         shutil.copy2(ROOT / "tests/cli-contract.json", self.root / "tests/cli-contract.json")
+        migrated_version = json.loads((ROOT / "template.json").read_text())["version"]
+        if migrated_version != "0.1.0":
+            for path in self.root.rglob("*"):
+                if not path.is_file() or ".git" in path.parts:
+                    continue
+                try:
+                    content = path.read_text(encoding="utf-8")
+                except UnicodeDecodeError:
+                    continue
+                updated = content.replace(migrated_version, "0.1.0")
+                if updated != content:
+                    path.write_text(updated, encoding="utf-8")
         self.git("init", "-q")
         self.git("config", "user.name", "Release fixture")
         self.git("config", "user.email", "release-fixture@example.invalid")

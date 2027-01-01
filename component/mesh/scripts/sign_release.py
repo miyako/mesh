@@ -327,7 +327,7 @@ def prepare_payload(root, scratch, config, unsigned):
     """Reproduce the unsigned artifact to bind every archive byte to compilation."""
     mirror = scratch / "inputs"
     mirror.mkdir()
-    for name in ("template.json", "package.json", "LICENSE"):
+    for name in ("template.json", "package.json", "LICENSE", "Info.plist"):
         shutil.copy2(root / name, mirror / name)
     # compile_component.input_digest also covers workflow-contract.json when
     # present; without it the reproduced package never matches the marker.
@@ -542,7 +542,9 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
         try:
             payload, staged = prepare_payload(root, scratch, config, unsigned)
             before = snapshot(staged)
-            mac = staged / "Resources/bin/macOS" / config["cli"]
+            contents = staged / "Contents"
+            resource_root = contents if contents.is_dir() else staged
+            mac = resource_root / "Resources/bin/macOS" / config["cli"]
             upstream = None
             if config.get("cli_source") == "external-mesh-thumb-v1":
                 # Developer ID signing rewrites the pinned upstream executable:
@@ -552,7 +554,7 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
                             "unsignedBinarySHA256": lock["assets"]["macos"]["binary_sha256"]}
                 if sha256(mac) != upstream["unsignedBinarySHA256"]:
                     raise SigningError("staged macOS CLI differs from the pinned upstream release")
-            libraries = [path for path in sorted((staged / "Libraries").rglob("*"))
+            libraries = [path for path in sorted((resource_root / "Libraries").rglob("*"))
                          if path.is_file()]
             signed = [mac]
             for path in libraries:

@@ -1,5 +1,23 @@
 # 4D CLI component template
 
+## Approved 4D component migration
+
+- In this monorepo the component root is `component/mesh`; its root `Info.plist`
+  is authoritative at `21.0.0`. The independently pinned `mesh-thumb` CLI and
+  its release lock remain at `0.3.1`.
+- Release packages use `mesh.4dbase/Contents/`, including `Contents/Info.plist`,
+  `Contents/Resources/`, `Contents/Libraries/`, and `Contents/mesh.4DZ`.
+  Source component folders retain their original project layout.
+- **Component Build** (`component-build.yml`) is the monorepo's only component
+  release dispatch. The canonical `component/mesh/.github/workflows/build.yml`
+  has the same integrated contract. Its `mode` input defaults to `patch`; the
+  integrated bump reads and synchronizes the plist, commits and pushes the
+  source update, and preflight/build/publication use the bumped SHA and the
+  prefix-free bumped tag. The separate Bump workflows are retired.
+- Earlier instructions requiring the old package layout or a separate Bump
+  workflow are superseded by this approved migration contract.
+
+
 An agent-ready **real 4D component project** wrapping a native CLI on macOS and
 Windows. Choose **Go, Rust or C++**; initialization keeps only that starter.
 The working example renders deterministic STL/PLY thumbnails through the bundled
@@ -420,13 +438,15 @@ no personal token is needed.
 ```text
 REPOSITORY.zip
   REPOSITORY.4dbase/
-    REPOSITORY.4DZ                     standard ZIP: Project metadata + CompiledCode
-    Libraries/lib4d-arm64.dylib        OUTSIDE .4DZ
-    Resources/bin/macOS/CLI            universal, executable ZIP mode
-    Resources/bin/Windows/CLI.exe      x64
-    Resources/licenses/LICENSE        redistribution notice included
-    Resources/logo.* + en.lproj/...
-    Documentation/Classes/...
+    Contents/
+      Info.plist                       authoritative component version
+      REPOSITORY.4DZ                   standard ZIP: Project metadata + CompiledCode
+      Libraries/lib4d-arm64.dylib      OUTSIDE .4DZ
+      Resources/bin/macOS/CLI          universal, executable ZIP mode
+      Resources/bin/Windows/CLI.exe    x64
+      Resources/licenses/LICENSE       redistribution notice included
+      Resources/logo.* + en.lproj/...
+      Documentation/Classes/...
 ```
 
 Packed `.4DZ` excludes `.4dm` Classes/Methods source. ZIP order/timestamps/modes
@@ -467,53 +487,30 @@ It requires `execution:"passed"` in each verified native manifest, reassembles
 resources, source-tests, compiles, packs and compiled-host-tests before saving
 stable evidence. Cross-only manifests are not hosted native evidence.
 
-There are three workflows: nonpublishing **CI** (`ci.yml`) and two manual
-release-facing actions, **Bump version** (`bump-version.yml`) and **Build**
-(`build.yml`). They deliberately separate source version changes from publication.
+There are two workflows: nonpublishing **CI** (`ci.yml`) and the manual
+**Build** release action (`build.yml`; dispatched as **Component Build** in this
+monorepo). Build owns the integrated source version update; the separate
+`bump-version.yml` workflow is retired.
 
-Open **Actions → Bump version → Run workflow**, explicitly select the branch
-to receive the commit, and choose **mode**: **patch** (default), **minor** or
-**major**. Bump version is not main-only. `scripts/release_source.py bump`
-validates immutable dispatch SHA, clean checkout and all current version
-surfaces before writes. The selected branch's current remote HEAD must exactly
-equal that dispatch SHA; if it moved, Bump fails rather than switching revisions.
-It stages bounded surfaces, commits only synchronized source metadata and
-non-force pushes only the selected dispatch branch. It creates no tags, builds,
-releases or workflow dispatch and does not automatically start Build.
-Its `next_version` call uses the greater of current authoritative source version
-and the highest stable `X.Y.Z`/legacy `vX.Y.Z` history as its base (not tag dates;
-prerelease and build-metadata tags are ignored). With no stable tag, it bumps
-source alone: for `0.1.0`, patch gives `0.1.1`, minor `0.2.0`, major `1.0.0`.
-Every successful Bump increments source; it never reuses an old retry candidate.
-Malformed/inconsistent metadata or a proposed downgrade fails before committing.
-The generic version helper updates package/template metadata, selected-language
-version declarations, version contracts and current CLI/class documentation
-without rewriting unrelated dependency or historical versions.
+After this workflow version is on the default branch, open **Actions → Component
+Build → Run workflow** on **main** and choose **mode**: **patch** (default),
+**minor**, or **major**. The integrated bump validates the immutable dispatch
+SHA, clean checkout, and every current version surface before writing. It reads
+and updates the root `Info.plist` together with the other component version
+surfaces, commits only those synchronized files, and non-force pushes only the
+selected main branch. It creates no tag or release itself. Version planning uses
+the greater of the current source version and stable release history; malformed
+or inconsistent metadata and downgrades fail before committing.
 
-After that source version is on main, separately authorize
-**Actions → Build → Run workflow** on **main**. It has no inputs: there is no version, tag, bump, mode or signing input.
-Build checks out the immutable full `github.sha` selected at dispatch, not a
-later branch HEAD, and derives stable prefix-free `X.Y.Z` from synchronized
-source metadata. Before expensive reusable CI, `release_source.py` preflight
-requires a main dispatch and checkout HEAD exactly equal to `github.sha`,
-validates clean/exact source and all version surfaces using `bump_release.plan`
-at that same version, requires source version to exceed stable published
-`X.Y.Z`/legacy `vX.Y.Z` history, and checks tag/release collisions and main
-ancestry. Preflight refreshes remote-tracking refs but mutates no source or release.
-Main may advance afterward, but Build's
-source SHA remains the dispatch SHA, never the newer main HEAD; that SHA must
-remain in main's history. Build retains main-only publication and passes the same full SHA to
-reusable CI, acceptance and every assembly/compiler/signing/publication checkout.
-All existing package, compiler, runtime, provenance and signing checks remain
-mandatory; source version derivation never substitutes for artifact acceptance.
-CI runs on branch pushes, PRs and manual requests, not tag pushes; the bot's
-`GITHUB_TOKEN` source-version commit does not trigger a recursive CI run. Build calls CI
-explicitly and performs mandatory 4D acceptance separately, without duplicating
-CI's optional compiled-package inspection.
-Signing policy is read from that immutable dispatch SHA; there is no manual override.
-Do not dispatch publication or create tags without approval. Merely opening
-this PR does not make the new **Run workflow** button available in the default
-template; the workflow file must first merge.
+Preflight then checks out the bumped source SHA, validates main ancestry,
+version/tag/release collisions, and the same synchronized surfaces. Build,
+reusable CI, acceptance, signing, and publication all use that exact SHA and the
+prefix-free bumped version as the release tag. Main-only publication and all
+existing package, compiler, runtime, provenance, host-acceptance, artifact, and
+signing gates remain mandatory. Signing policy comes from that immutable source
+SHA; there is no manual version, tag, or signing override. Do not dispatch
+publication or create tags without approval. CI remains nonpublishing and does
+not run on tag pushes.
 
 ### Optional signing/notarization
 
@@ -583,7 +580,7 @@ The release stage source-tests, compiles, packages and tests the unsigned
 component before signing, then unpacks the **final ZIP** and requires actual
 compiled-host acceptance again. Both ZIP levels retain explicit nested
 directories, executable modes, source stripping and external Libraries;
-the `.4dbase` does not gain an application `Contents/` layout. The DMG is the
+the `.4dbase` uses the `Contents/` layout, including `Contents/Info.plist`. The DMG is the
 notarized/stapled container; bare executables and the ZIP itself are not stapled.
 Signing timestamps/notarization are not bit-for-bit reproducibility promises.
 
@@ -618,13 +615,10 @@ Commit the feature, notices and pinned dependencies. Set the generated
 repository's **FOURD_ENABLED=true** variable; choose unsigned policy or commit
 a signed version and register its six secrets. Run **CI → Run workflow** to
 inspect the compiled ZIP/evidence without publication. After approval, run
-**Bump version → Run workflow**, explicitly selecting the destination branch
-and patch/minor/major. It validates and commits synchronized source metadata
-only; merge that commit to main if needed. Separately authorize
-**Build → Run workflow** on **main**, with only optional signing escalation.
-Build derives the version from synchronized source at immutable dispatch
-`github.sha`, preflights source/collisions/main ancestry, and builds/tests that
-same full SHA through CI, acceptance and publication. It creates the tag/release
+**Component Build → Run workflow** on **main**, choosing patch/minor/major (patch
+is the default). Its integrated bump validates and commits synchronized source
+metadata, including `Info.plist`, then preflights source/collisions/main ancestry
+and builds/tests the bumped full SHA through CI, acceptance and publication. It creates the tag/release
 only after final asset acceptance and all required gates pass. Download
 the exact-name ZIP and evidence from the accepted GitHub release. Workflow
 buttons require the workflow to exist on the default branch. The uninitialized
