@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 import os
+import plistlib
 import re
 from pathlib import Path
 import shutil
@@ -39,7 +40,7 @@ class ReleaseSourceTests(unittest.TestCase):
                      "scripts", "tooling"):
             shutil.copytree(ROOT / name, self.root / name, ignore=shutil.ignore_patterns(
                 "DerivedData", "Libraries", "__pycache__", "bin", "mesh-thumb"))
-        for name in ("template.json", "package.json", "README.md", "release-policy.json",
+        for name in ("template.json", "package.json", "Info.plist", "README.md", "release-policy.json",
                      "workflow-contract.json", "tests/test_cli.py", "tests/cli-contract.json"):
             shutil.copy2(ROOT / name, self.root / name)
         # Expectations below assume a 0.1.0 baseline; pin the fixture so a source bump does not break them.
@@ -50,6 +51,11 @@ class ReleaseSourceTests(unittest.TestCase):
             if pinned == text and '"version": "0.1.0"' not in text:
                 raise AssertionError("could not pin fixture version in " + name)
             path.write_text(pinned, encoding="utf-8")
+        info_path = self.root / "Info.plist"
+        info = plistlib.loads(info_path.read_bytes())
+        for key in ("CFBundleShortVersionString", "CFBundleVersion"):
+            info[key] = "0.1.0"
+        info_path.write_bytes(plistlib.dumps(info, sort_keys=False))
         self.environment = patch.dict(os.environ, {"GITHUB_REPOSITORY": self.repository})
         self.environment.start()
         self.addCleanup(self.environment.stop)
@@ -102,7 +108,7 @@ class ReleaseSourceTests(unittest.TestCase):
         self.assertEqual((self.root / "cli/asset-lock.json").read_bytes(), lock)
         self.assertEqual((self.root / "tests/cli-contract.json").read_bytes(), contract)
         self.assertEqual(set(self.git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines()),
-                         {"template.json", "package.json"})
+                         {"template.json", "package.json", "Info.plist"})
 
     def commit(self, message):
         self.git("add", "--", ".")

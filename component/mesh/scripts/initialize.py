@@ -9,6 +9,7 @@ import tempfile
 import uuid
 import xml.etree.ElementTree as ET
 import os
+import plistlib
 import subprocess
 import urllib.parse
 
@@ -149,6 +150,22 @@ def initialize(root, repository, namespace, cli, language, feature):
         for path, text in rewritten.items():
             path.write_text(text, encoding="utf-8")
         (root / "package.json").write_text(json.dumps(package, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        info_path = root / "Info.plist"
+        if info_path.is_symlink():
+            raise ValueError("Info.plist must not be a symlink")
+        if info_path.exists():
+            info = plistlib.loads(info_path.read_bytes())
+        else:
+            info = {}
+        if not isinstance(info, dict):
+            raise ValueError("Info.plist must contain a dictionary")
+        info.update({
+            "CFBundleDisplayName": repository,
+            "CFBundleName": repository,
+            "CFBundleShortVersionString": old["version"],
+            "CFBundleVersion": old["version"],
+        })
+        info_path.write_bytes(plistlib.dumps(info, sort_keys=False))
         shutil.rmtree(source)
         shutil.rmtree(root / "cli-starters")
         config_path.write_text(json.dumps(desired, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

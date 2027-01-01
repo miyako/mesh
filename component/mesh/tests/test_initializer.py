@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import plistlib
 from pathlib import Path
 import shutil
 import sys
@@ -48,10 +49,12 @@ class InitializerTests(unittest.TestCase):
                                  (self.root / "release-policy.json").read_bytes())
                 from workflow_contract import validate as validate_workflows
                 self.assertEqual(validate_workflows(destination)["status"], "passed")
-                for path in (".github/workflows/ci.yml", ".github/workflows/bump-version.yml",
-                             ".github/workflows/build.yml",
+                for path in (".github/workflows/ci.yml", ".github/workflows/build.yml",
                              "workflow-contract.json", "scripts/workflow_contract.py"):
                     self.assertEqual((destination / path).read_bytes(), (self.root / path).read_bytes())
+                info = plistlib.loads((destination / "Info.plist").read_bytes())
+                self.assertEqual(info["CFBundleShortVersionString"], config["version"])
+                self.assertEqual(info["CFBundleVersion"], config["version"])
                 self.assertTrue(config["initialized"])
                 component = destination / "component" / "hello-tools"
                 self.assertTrue((component / "Project" / "hello-tools.4DProject").is_file())

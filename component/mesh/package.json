@@ -1,6 +1,6 @@
 {
   "name": "mesh",
-  "version": "20.0.8",
+  "version": "21.0.0",
   "private": true,
   "description": "Deterministic STL/PLY thumbnail rendering",
   "license": "MIT",

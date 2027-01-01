@@ -1,7 +1,8 @@
 # Component CI (monorepo root mirror of component/mesh/.github/workflows/ci.yml).
 #
-# The component template's canonical workflows (ci.yml, bump-version.yml,
-# build.yml) are validated contracts that live inside the component root and
+# The component template's canonical workflows (ci.yml and build.yml) are
+# validated contracts that live inside the component root; Build includes the
+# source bump and the separate bump-version.yml workflow is retired. They
 # only execute when that root IS the repository root. This monorepo hosts the
 # component at component/mesh, so these root-level equivalents are the real
 # runnable workflows: every `run:` step executes from component/mesh and every

@@ -163,3 +163,11 @@ single stills with a fixed shading model. See
 ## License
 
 MIT — see [LICENSE](LICENSE).
+## Approved 4D component migration
+
+The 4D component lives in `component/mesh`. Its root `Info.plist` is at `21.0.0`;
+release archives use `mesh.4dbase/Contents/` with `Contents/Info.plist`. Dispatch
+**Component Build** on `main`: its optional `mode` defaults to `patch`, performs
+the synchronized source bump, and uses the bumped prefix-free version for the
+release tag. The separate component Bump workflow is retired. The independently
+pinned `mesh-thumb` CLI remains at `0.3.1`.

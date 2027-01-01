@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "apple_notarized_versions": [
-    "20.0.8"
+    "20.0.8",
+    "21.0.0"
   ]
 }

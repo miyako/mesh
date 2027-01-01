@@ -1,5 +1,23 @@
 # 4D CLI component: THINK / ASK → RUN playbook
 
+## Approved 4D component migration
+
+- In this monorepo the component root is `component/mesh`; its root `Info.plist`
+  is authoritative at `21.0.0`. The independently pinned `mesh-thumb` CLI and
+  its release lock remain at `0.3.1`.
+- Release packages use `mesh.4dbase/Contents/`, including `Contents/Info.plist`,
+  `Contents/Resources/`, `Contents/Libraries/`, and `Contents/mesh.4DZ`.
+  Source component folders retain their original project layout.
+- **Component Build** (`component-build.yml`) is the monorepo's only component
+  release dispatch. The canonical `component/mesh/.github/workflows/build.yml`
+  has the same integrated contract. Its `mode` input defaults to `patch`; the
+  integrated bump reads and synchronizes the plist, commits and pushes the
+  source update, and preflight/build/publication use the bumped SHA and the
+  prefix-free bumped tag. The separate Bump workflows are retired.
+- Earlier instructions requiring the old package layout or a separate Bump
+  workflow are superseded by this approved migration contract.
+
+
 This is the canonical implementation and acceptance guide. Read `README.md`,
 `template.json`, this file, class documentation, relevant scripts and host tests
 before editing. This is a **real 4D component**, not a native 4D plug-in: its
@@ -875,7 +893,7 @@ uses hardened runtime/timestamp verification, fails closed, requires notarizatio
 failure, and tests the exact final signed ZIP's unpacked compiled component.
 Bare CLI executables are not stapled: the DMG is the notarized/stapled container.
 The ZIP is repacked from its actual final mounted component, preserving the
-existing `.4dbase` layout without introducing an application `Contents/` tree.
+`.4dbase/Contents/` package layout, including `Contents/Info.plist`; source component folders keep their original layout.
 
 ### Version policy and Apple secrets
 
@@ -951,7 +969,7 @@ This template's [Build workflow](.github/workflows/build.yml) passes the
 seven names above only to its `apple_signing == 'true'` step (six required, the
 identity pin optional); its
 [CI workflow](.github/workflows/ci.yml),
-[Bump version workflow](.github/workflows/bump-version.yml) and unsigned releases need none.
+[Build workflow](.github/workflows/build.yml) and unsigned releases need none.
 Adapted unsigned or Windows-only workflows may likewise need no Apple secrets.
 Do not add signing requirements or triggers merely to use a helper.
 
